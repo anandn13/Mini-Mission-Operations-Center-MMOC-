@@ -1,0 +1,51 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: mmoc
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - '1883:1883'
+      - '9001:9001'
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - mosqdata:/mosquitto/data
+      - mosqlog:/mosquitto/log
+
+  backend:
+    build: ../backend
+    depends_on: [db, mosquitto]
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://postgres:postgres@db:5432/mmoc
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+    ports:
+      - '8000:8000'
+    volumes:
+      - ../backend:/app
+
+  frontend:
+    build: ../frontend
+    environment:
+      - VITE_HOST=0.0.0.0
+      - VITE_PORT=5173
+    ports:
+      - '5173:5173'
+    volumes:
+      - ../frontend:/app
+
+volumes:
+  dbdata:
+  mosqdata:
+  mosqlog:
+
+
